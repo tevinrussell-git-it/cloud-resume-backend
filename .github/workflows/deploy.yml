@@ -1,0 +1,48 @@
+name: Deploy Backend Infrastructure with Terraform
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  terraform:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download your backend repository onto the GitHub runner
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Authenticate with AWS using your encrypted repository secrets
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+
+      # 3. Install the Terraform CLI on the runner
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # 4. Verify Terraform formatting is clean
+      - name: Terraform Format Check
+        run: terraform fmt -check
+
+      # 5. Initialize Terraform and connect to your S3 state bucket
+      - name: Terraform Init
+        run: terraform init
+
+      # 6. Validate configuration syntax and internal consistency
+      - name: Terraform Validate
+        run: terraform validate
+
+      # 7. Preview planned infrastructure changes
+      - name: Terraform Plan
+        run: terraform plan -no-color
+
+      # 8. Apply changes automatically without interactive confirmation
+      - name: Terraform Apply
+        run: terraform apply -auto-approve -no-color
